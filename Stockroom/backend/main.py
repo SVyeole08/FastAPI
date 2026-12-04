@@ -47,7 +47,7 @@ init_db()
 # get method is used only to read the data which is been already uploaded
 @app.get("/")
 def welcome():
-    return "Welcome to the FastAPI"
+    return "Welcome to the Stockroom API"
 
 
 @app.get("/products")
