@@ -3,7 +3,7 @@ from router import auth, todos
 from database import engine
 import models
 
-app = FastAPI()
+app = FastAPI(title='Todo API')
 
 models.Base.metadata.create_all(bind=engine)
 
