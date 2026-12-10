@@ -1,17 +1,20 @@
 from datetime import timedelta, timezone, datetime
 from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException
-from fastapi.security import OAuth2PasswordRequestForm
+from fastapi.security import OAuth2PasswordRequestForm, OAuth2PasswordBearer
 from pydantic import BaseModel
+from sqlalchemy.orm import Session
 from starlette import status
 from starlette.responses import JSONResponse
 from models import Users
 from passlib.context import CryptContext
 from database import sessionLocal
-from router.todos import dbDependency
-from jose import jwt
+from jose import jwt, JWTError
 
-router = APIRouter()
+router = APIRouter(
+    prefix='/auth',
+    tags=['auth'],
+)
 
 
 class CreateUserReq(BaseModel):
@@ -25,6 +28,7 @@ class CreateUserReq(BaseModel):
 
 SECRET_KEY = '5b4b85c1db36a89575c53e6ecb55e8305a2684c6e4b4e1d8d3f0d806d6d5c8d2'
 ALGORITHM = 'HS256'
+oauth_bearer = OAuth2PasswordBearer(tokenUrl="auth/token")
 
 
 class Token(BaseModel):
@@ -38,6 +42,9 @@ def get_db():
         yield db
     finally:
         db.close()
+
+
+dbDependency = Annotated[Session, Depends(get_db)]
 
 
 def authenticate_user(username: str, password: str, db: dbDependency):
@@ -54,6 +61,22 @@ def create_access_token(username: str, user_id: int, expires_delta: timedelta):
     expires = datetime.now(timezone.utc) + expires_delta
     encode.update({"exp": expires})
     return jwt.encode(encode, SECRET_KEY, algorithm=ALGORITHM)
+
+
+def get_current_user(token: Annotated[str, Depends(oauth_bearer)]):
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        username = payload.get('sub')
+        user_id = payload.get('id')
+        if username is None or user_id is None:
+            raise HTTPException(
+                status_code=400,
+                detail="Could not validate credentials",
+            )
+        return {"username": username, "id": user_id}
+
+    except JWTError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 
 bcrypt_context = CryptContext(schemes=['bcrypt'], deprecated='auto')
