@@ -1,27 +1,13 @@
-from typing import Annotated
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
+from fastapi import APIRouter, HTTPException
 from starlette import status
-from database import sessionLocal
+from dependencies import userDependency, dbDependency, bcrypt_context
 from models import Todo, Users
-from router.auth import get_current_user, CreateUserReq, bcrypt_context
+from router.auth import CreateUserReq
 
 router = APIRouter(
     prefix='/admin',
     tags=['admin'],
 )
-
-
-def get_db():
-    db = sessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
-
-
-dbDependency = Annotated[Session, Depends(get_db)]
-userDependency = Annotated[dict, Depends(get_current_user)]
 
 
 @router.get('/todos', status_code=status.HTTP_200_OK)
@@ -90,7 +76,6 @@ def update_user(
     user_model.username = user_req.username
     user_model.email = user_req.email
     user_model.hashed_password = bcrypt_context.hash(user_req.password)
-    user_model.role = user_req.role
     user_model.first_name = user_req.first_name
     user_model.last_name = user_req.last_name
     db.commit()

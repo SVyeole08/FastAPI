@@ -1,15 +1,16 @@
 from datetime import timedelta, timezone, datetime
 from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException
-from fastapi.security import OAuth2PasswordRequestForm, OAuth2PasswordBearer
+from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel
-from sqlalchemy.orm import Session
 from starlette import status
 from starlette.responses import JSONResponse
+from dependencies import (
+    bcrypt_context,
+    dbDependency,
+    create_access_token,
+)
 from models import Users
-from passlib.context import CryptContext
-from database import sessionLocal
-from jose import jwt, JWTError
 
 router = APIRouter(
     prefix='/auth',
@@ -25,25 +26,9 @@ class CreateUserReq(BaseModel):
     password: str
 
 
-SECRET_KEY = '5b4b85c1db36a89575c53e6ecb55e8305a2684c6e4b4e1d8d3f0d806d6d5c8d2'
-ALGORITHM = 'HS256'
-oauth_bearer = OAuth2PasswordBearer(tokenUrl="auth/token")
-
-
 class Token(BaseModel):
     access_token: str
     token_type: str
-
-
-def get_db():
-    db = sessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
-
-
-dbDependency = Annotated[Session, Depends(get_db)]
 
 
 def authenticate_user(username: str, password: str, db: dbDependency):
@@ -53,38 +38,6 @@ def authenticate_user(username: str, password: str, db: dbDependency):
     if bcrypt_context.verify(password, user.hashed_password):
         return True
     return False
-
-
-def create_access_token(
-    username: str,
-    user_id: int,
-    role: str,
-    expires_delta: timedelta,
-):
-    encode = {'sub': username, 'id': user_id, 'role': role}
-    expires = datetime.now(timezone.utc) + expires_delta
-    encode.update({"exp": expires})
-    return jwt.encode(encode, SECRET_KEY, algorithm=ALGORITHM)
-
-
-def get_current_user(token: Annotated[str, Depends(oauth_bearer)]):
-    try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        username = payload.get('sub')
-        user_id = payload.get('id')
-        role = payload.get('role')
-        if username is None or user_id is None:
-            raise HTTPException(
-                status_code=400,
-                detail="Could not validate credentials",
-            )
-        return {"username": username, "id": user_id, "role": role}
-
-    except JWTError as e:
-        raise HTTPException(status_code=400, detail=str(e))
-
-
-bcrypt_context = CryptContext(schemes=['bcrypt'], deprecated='auto')
 
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)

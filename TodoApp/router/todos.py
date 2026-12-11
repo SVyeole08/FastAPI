@@ -1,10 +1,7 @@
-from typing import Annotated
-from fastapi import APIRouter, Depends, HTTPException, Path
+from fastapi import APIRouter, HTTPException, Path
 from pydantic import BaseModel, Field
-from sqlalchemy.orm import Session
 from starlette import status
-from database import sessionLocal
-from router.auth import get_current_user
+from dependencies import userDependency, dbDependency
 from models import Todo
 
 router = APIRouter()
@@ -15,18 +12,6 @@ class TodoReq(BaseModel):
     description: str = Field(min_length=3, max_length=100)
     priority: int = Field(gt=0, lt=6)
     completed: bool = Field(default=False)
-
-
-def get_db():
-    db = sessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
-
-
-dbDependency = Annotated[Session, Depends(get_db)]
-userDependency = Annotated[dict, Depends(get_current_user)]
 
 
 @router.get("/", status_code=status.HTTP_200_OK)
