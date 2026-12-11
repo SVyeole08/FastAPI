@@ -73,9 +73,16 @@ def update_todo_by_id(
     if user is None:
         raise HTTPException(status_code=401)
     todo_model = db.query(Todo).filter(Todo.id == id).first()
+    is_admin: bool = True if user.get('role') == 'admin' else False
     if todo_model is None:
         raise HTTPException(status_code=404, detail=f'Todo of id {id} not found')
-    if todo_model.owner_id != user.get('id'):
+    if is_admin:
+        todo_model.title = todo.title
+        todo_model.description = todo.description
+        todo_model.priority = todo.priority
+        todo_model.completed = todo.completed
+        db.commit()
+    elif todo_model.owner_id != user.get('id'):
         raise HTTPException(
             status_code=401,
             detail=f'Todo of id {id} not associated with user {user.get('username')}',
@@ -92,9 +99,13 @@ def delete_todo_by_id(user: userDependency, db: dbDependency, id: int = Path(gt=
     if user is None:
         raise HTTPException(status_code=401)
     todo_model = db.query(Todo).filter(Todo.id == id).first()
+    is_admin: bool = True if user.get('role') == 'admin' else False
     if todo_model is None:
         raise HTTPException(status_code=404, detail=f'todo of id {id} not found')
-    if todo_model.owner_id != user.get('id'):
+    if is_admin:
+        db.query(Todo).filter(Todo.id == id).delete()
+        db.commit()
+    elif todo_model.owner_id != user.get('id'):
         raise HTTPException(
             status_code=401,
             detail=f'Todo of id {id} not associated with user {user.get('username')}', )

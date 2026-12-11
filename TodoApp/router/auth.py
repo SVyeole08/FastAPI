@@ -23,7 +23,6 @@ class CreateUserReq(BaseModel):
     first_name: str
     last_name: str
     password: str
-    role: str
 
 
 SECRET_KEY = '5b4b85c1db36a89575c53e6ecb55e8305a2684c6e4b4e1d8d3f0d806d6d5c8d2'
@@ -56,8 +55,13 @@ def authenticate_user(username: str, password: str, db: dbDependency):
     return False
 
 
-def create_access_token(username: str, user_id: int, expires_delta: timedelta):
-    encode = {'sub': username, 'id': user_id}
+def create_access_token(
+    username: str,
+    user_id: int,
+    role: str,
+    expires_delta: timedelta,
+):
+    encode = {'sub': username, 'id': user_id, 'role': role}
     expires = datetime.now(timezone.utc) + expires_delta
     encode.update({"exp": expires})
     return jwt.encode(encode, SECRET_KEY, algorithm=ALGORITHM)
@@ -68,12 +72,13 @@ def get_current_user(token: Annotated[str, Depends(oauth_bearer)]):
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         username = payload.get('sub')
         user_id = payload.get('id')
+        role = payload.get('role')
         if username is None or user_id is None:
             raise HTTPException(
                 status_code=400,
                 detail="Could not validate credentials",
             )
-        return {"username": username, "id": user_id}
+        return {"username": username, "id": user_id, "role": role}
 
     except JWTError as e:
         raise HTTPException(status_code=400, detail=str(e))
@@ -89,7 +94,7 @@ def create_user(user: CreateUserReq, db: dbDependency):
         username=user.username,
         first_name=user.first_name,
         last_name=user.last_name,
-        role=user.role,
+        role='user',
         hashed_password=bcrypt_context.hash(user.password),
         is_active=True,
     )
@@ -113,6 +118,7 @@ def login_to_get_token(
     token = create_access_token(
         username=user.username,
         user_id=user.id,
+        role=user.role,
         expires_delta=timedelta(minutes=20),
     )
     return {
