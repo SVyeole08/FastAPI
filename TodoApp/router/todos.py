@@ -1,17 +1,10 @@
 from fastapi import APIRouter, HTTPException, Path
-from pydantic import BaseModel, Field
 from starlette import status
 from dependencies import userDependency, dbDependency
-from models import Todo
+from db_models import Todo
+from models import TodoReq
 
 router = APIRouter()
-
-
-class TodoReq(BaseModel):
-    title: str = Field(min_length=3)
-    description: str = Field(min_length=3, max_length=100)
-    priority: int = Field(gt=0, lt=6)
-    completed: bool = Field(default=False)
 
 
 @router.get("/", status_code=status.HTTP_200_OK)

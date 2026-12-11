@@ -1,11 +1,11 @@
 from fastapi import FastAPI
 from router import auth, todos, admin, users
 from database import engine
-import models
+import db_models
 
 app = FastAPI(title='Todo API')
 
-models.Base.metadata.create_all(bind=engine)
+db_models.Base.metadata.create_all(bind=engine)
 
 app.include_router(auth.router)
 app.include_router(todos.router)

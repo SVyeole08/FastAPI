@@ -2,7 +2,6 @@ from datetime import timedelta, timezone, datetime
 from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import OAuth2PasswordRequestForm
-from pydantic import BaseModel
 from starlette import status
 from starlette.responses import JSONResponse
 from dependencies import (
@@ -10,25 +9,13 @@ from dependencies import (
     dbDependency,
     create_access_token,
 )
-from models import Users
+from db_models import Users
+from models import CreateUserReq, Token
 
 router = APIRouter(
     prefix='/auth',
     tags=['auth'],
 )
-
-
-class CreateUserReq(BaseModel):
-    username: str
-    email: str
-    first_name: str
-    last_name: str
-    password: str
-
-
-class Token(BaseModel):
-    access_token: str
-    token_type: str
 
 
 def authenticate_user(username: str, password: str, db: dbDependency):

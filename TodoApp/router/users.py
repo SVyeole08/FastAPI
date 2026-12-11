@@ -1,19 +1,13 @@
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
 from starlette import status
-
 from dependencies import userDependency, dbDependency, bcrypt_context
-from models import Users
+from db_models import Users
+from models import VerifyPassword
 
 router = APIRouter(
     prefix='/users',
     tags=['users'],
 )
-
-
-class VerifyPassword(BaseModel):
-    current_password: str
-    new_password: str
 
 
 @router.get('/user_info', status_code=status.HTTP_200_OK)

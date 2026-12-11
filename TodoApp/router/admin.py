@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException
 from starlette import status
 from dependencies import userDependency, dbDependency, bcrypt_context
-from models import Todo, Users
+from db_models import Todo, Users
 from router.auth import CreateUserReq
 
 router = APIRouter(
