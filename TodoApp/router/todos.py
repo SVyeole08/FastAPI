@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from starlette import status
 from database import sessionLocal
 from router.auth import get_current_user
-from models import Todo, Users
+from models import Todo
 
 router = APIRouter()
 
