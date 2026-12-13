@@ -1,4 +1,4 @@
-from datetime import timedelta, timezone, datetime
+from datetime import timedelta
 from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import OAuth2PasswordRequestForm
@@ -34,6 +34,7 @@ def create_user(user: CreateUserReq, db: dbDependency):
         username=user.username,
         first_name=user.first_name,
         last_name=user.last_name,
+        phone_number=user.phone_number,
         role='user',
         hashed_password=bcrypt_context.hash(user.password),
         is_active=True,
